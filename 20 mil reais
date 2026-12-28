@@ -1,0 +1,78 @@
+
+name: Gerar APK Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - principal
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configurar Android
+        uses: android-actions/setup-android@v3
+
+      - name: Aceitar licencas
+        run: yes | sdkmanager --licenses || true
+
+      - name: Instalar ferramentas Android
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Verificar ZIP
+        run: |
+          if [ ! -f "Desafio20MilAndroid.zip" ]; then
+            echo "ERRO: ZIP nao encontrado na raiz do repositorio"
+            ls -la
+            exit 1
+          fi
+
+      - name: Extrair projeto
+        run: |
+          mkdir projeto
+          unzip -q Desafio20MilAndroid.zip -d projeto
+          echo "Arquivos extraidos:"
+          find projeto -maxdepth 3 -type f | head -80
+
+      - name: Encontrar Gradle
+        run: |
+          SETTINGS=$(find projeto -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "ERRO: Nenhum settings.gradle encontrado"
+            exit 1
+          fi
+
+          DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+
+          if [ ! -f "$DIR/gradlew" ]; then
+            echo "ERRO: gradlew nao encontrado em $DIR"
+            exit 1
+          fi
+
+      - name: Compilar aplicativo
+        run: |
+          cd "$PROJECT_DIR"
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Salvar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Desafio20Mil-APK
+          path: projeto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
