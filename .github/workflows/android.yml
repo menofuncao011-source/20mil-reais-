@@ -25,8 +25,13 @@ jobs:
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Aceitar licencas
-        run: yes | sdkmanager --licenses || true
+      - name: Aceitar licenças Android
+        run: |
+          yes | sdkmanager --licenses || true
+          mkdir -p "$ANDROID_HOME/licenses"
+          echo "24333f8a63b6825ea9c5514f83c2829b004d1fee" > "$ANDROID_HOME/licenses/android-sdk-license"
+          echo "84831b9409646a918e30573bab4c9c91346d8abd" > "$ANDROID_HOME/licenses/android-sdk-preview-license"
+          echo "601085b94cd77f0b54ff86406957099ebe79c4d6" > "$ANDROID_HOME/licenses/android-googletv-license"
 
       - name: Instalar Android SDK
         run: |
@@ -35,7 +40,6 @@ jobs:
       - name: Extrair projeto
         run: |
           unzip -q Desafio20MilAndroid.zip -d projeto
-          find projeto -name settings.gradle
 
       - name: Compilar APK
         run: |
