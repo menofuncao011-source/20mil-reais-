@@ -1,16 +1,19 @@
+
 name: Gerar APK Android
 
 on:
   workflow_dispatch:
   push:
-    branches: [ "principal", "main" ]
+    branches:
+      - main
+      - principal
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Baixar arquivos
+      - name: Baixar projeto
         uses: actions/checkout@v4
 
       - name: Configurar Java
@@ -22,18 +25,25 @@ jobs:
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Aceitar licencas
+        run: yes | sdkmanager --licenses || true
+
+      - name: Instalar Android SDK
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Extrair projeto
         run: |
-          unzip -q Desafio20MilAndroid.zip -d source
-          ls -la source/Desafio20MilAndroid
+          unzip -q Desafio20MilAndroid.zip -d projeto
+          find projeto -name settings.gradle
 
       - name: Compilar APK
         run: |
-          cd source/Desafio20MilAndroid
+          cd "$(dirname "$(find projeto -name settings.gradle | head -n 1)")"
           gradle assembleDebug
 
-      - name: Salvar APK
+      - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
-          name: Desafio-dos-20-Mil-APK
-          path: source/Desafio20MilAndroid/app/build/outputs/apk/debug/app-debug.apk
+          name: Desafio20Mil-APK
+          path: projeto/**/build/outputs/apk/debug/*.apk
